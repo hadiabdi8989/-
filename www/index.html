@@ -31,6 +31,7 @@
 <section class="view" id="customersView"><div class="panel"><h2 class="section-title">ثبت مشتری جدید</h2><div class="management-form" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label for="newCustomerName">نام مشتری</label><input id="newCustomerName" placeholder="نام و نام خانوادگی"></div><button class="btn gold" id="addCustomerBtn">＋ ثبت مشتری</button></div><div class="management-list" id="customerList"></div></div></section>
 <div class="footer">فاکتورها فقط در حافظه همین مرورگر ذخیره می‌شوند.</div></main><div class="toast" id="toast"></div>
 <datalist id="productOptions"></datalist>
+<script src="./native-share.bundle.js"></script>
 <script>
 (()=>{'use strict';const $=id=>document.getElementById(id);const rows=$('rows');const KEY='factor_saz_invoices_v1';let editingId=null;const digits=n=>Number(n||0).toLocaleString('fa-IR');const money=n=>digits(n)+' تومان';const today=()=>{const d=new Date();return new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d)};const toast=msg=>{const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)};const normalize=v=>String(v??'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));const num=v=>Math.max(0,Number(normalize(v).replace(/[٬,]/g,''))||0);const formatPrice=v=>{const raw=normalize(v).replace(/[^0-9]/g,'');return raw?Number(raw).toLocaleString('en-US'):''};
 function addRow(item={}){const tr=document.createElement('tr');tr.innerHTML='<td><input aria-label="نام محصول" class="product" placeholder="نام محصول" autocomplete="off"><div class="autocomplete-menu product-menu"></div></td><td><input aria-label="اندازه" class="size" placeholder="مثلاً ۴۰×۶۰"></td><td><input aria-label="تعداد" class="qty" type="number" min="0" step="1" value=""></td><td><input aria-label="فی" class="price" type="text" inputmode="numeric" dir="ltr" autocomplete="off" value="" placeholder="مبلغ را وارد کنید"></td><td class="amount">۰</td><td class="remove-col"><button type="button" class="btn red small del" aria-label="حذف ردیف">×</button></td>';tr.querySelector('.product').value=item.product||'';tr.querySelector('.size').value=item.size||'';tr.querySelector('.qty').value=(item.qty!==undefined && item.qty!==null)?item.qty:'';tr.querySelector('.price').value=(item.price!==undefined && item.price!==null && item.price!=='')?formatPrice(item.price):'';tr.querySelectorAll('input').forEach(el=>el.addEventListener('input',calculate));tr.querySelector('.price').addEventListener('input',e=>{const el=e.target;const formatted=formatPrice(el.value);el.value=formatted;calculate()});attachAutocomplete(tr.querySelector('.product'),()=>products,(p)=>{tr.querySelector('.product').value=p.name;tr.querySelector('.size').value=p.size||'';tr.querySelector('.price').value=formatPrice(p.price);calculate()},p=>p.name+' — '+(p.size||'بدون اندازه')+' — '+money(p.price));tr.querySelector('.del').addEventListener('click',()=>{if(rows.children.length===1){tr.querySelectorAll('input').forEach(i=>i.value='');tr.querySelector('.qty').value=''}else tr.remove();calculate()});rows.appendChild(tr);calculate()}
@@ -84,9 +85,12 @@ function saveInvoiceImage(){
  ctx.fillStyle='#87968e';ctx.font='14px Tahoma,Arial';ctx.fillText('با تشکر از خرید شما',W/2,H-35);
  canvas.toBlob(async blob=>{
   if(!blob){toast('ساخت تصویر انجام نشد');return}
-  const file=new File([blob],`factor-${d.invoiceNo||'invoice'}.png`,{type:'image/png'});
-  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'تصویر فاکتور'});return}catch(e){if(e.name==='AbortError')return}}
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('تصویر فاکتور ذخیره شد');
+  const fileName=`factor-${d.invoiceNo||'invoice'}.png`;
+  if(window.factorNativeShare){
+   try{await window.factorNativeShare(blob,fileName);toast('تصویر آماده اشتراک‌گذاری است');return}
+   catch(e){console.error(e);toast('اشتراک‌گذاری تصویر انجام نشد: '+(e?.message||'خطای نامشخص'));return}
+  }
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('درخواست دانلود تصویر ارسال شد');
  },'image/png');
 }
 
