@@ -30,6 +30,8 @@ jobs:
       - name: Build Android
         run: |
           npm install @capacitor/android@6 @capacitor/share@6 @capacitor/filesystem@6
+          npm install -D esbuild
+          npx esbuild native-share.js --bundle --format=iife --outfile=www/native-share.bundle.js
           npx cap add android
           npx cap sync android
 
