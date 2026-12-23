@@ -1,0 +1,6 @@
+{
+  "appId": "com.factorsaz.app",
+  "appName": "فاکتور ساز",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
